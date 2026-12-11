@@ -1,0 +1,7 @@
+-- Run against a disposable Supabase project with pgTAP or psql after schema.sql.
+-- The assertions are intentionally server-side: RLS and append-only triggers must reject each case.
+-- select plan(4);
+-- select throws_ok($$ insert into public.ledger_entries (...) values (...); $$, 'P0001', 'ledger_entries is append-only');
+-- select throws_ok($$ delete from public.ledger_entries where id = '...'; $$, 'P0001', 'ledger_entries is append-only');
+-- select is((select count(*) from public.memberships where user_id = auth.uid() and left_at is null), 1, 'one active household');
+-- select * from finish();

@@ -1,0 +1,10 @@
+{
+  "month": "2025-02",
+  "entries": [
+    {"id":"01900000-0000-7000-8000-000000000001","household_id":"h","author_id":"a","type":"deposit","amount_minor":100000,"category_id":"salary","payer_source":"fund","is_exceptional":false,"is_important":false,"occurred_at":"2025-02-01T08:00:00.000Z","created_at_device":"2025-02-01T08:00:00.000Z","tz_offset_minutes":120,"clock_skew_flag":false,"duplicate_flag":false},
+    {"id":"01900000-0000-7000-8000-000000000002","household_id":"h","author_id":"b","type":"expense","amount_minor":12500,"category_id":"food","payer_source":"fund","is_exceptional":false,"is_important":false,"occurred_at":"2025-02-28T21:30:00.000Z","created_at_device":"2025-02-28T21:30:00.000Z","tz_offset_minutes":120,"clock_skew_flag":false,"duplicate_flag":false},
+    {"id":"01900000-0000-7000-8000-000000000003","household_id":"h","author_id":"a","type":"expense","amount_minor":3000,"category_id":"transport","payer_source":"own_pocket","is_exceptional":true,"is_important":true,"occurred_at":"2025-02-15T10:00:00.000Z","created_at_device":"2025-02-15T10:00:00.000Z","tz_offset_minutes":120,"clock_skew_flag":false,"duplicate_flag":false},
+    {"id":"01900000-0000-7000-8000-000000000004","household_id":"h","author_id":"b","type":"settlement","amount_minor":3000,"category_id":null,"payer_source":"fund","is_exceptional":false,"is_important":false,"occurred_at":"2025-02-20T10:00:00.000Z","created_at_device":"2025-02-20T10:00:00.000Z","tz_offset_minutes":120,"clock_skew_flag":false,"duplicate_flag":false,"settled_user_id":"a"}
+  ],
+  "expected": {"deposits":100000,"expenses":15500,"fundBalanceMinor":84500,"aDue":0,"exceptional":1,"important":1}
+}
