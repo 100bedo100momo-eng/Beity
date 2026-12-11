@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
@@ -15,11 +16,29 @@ class DriftLocalDatabase {
   final QueryExecutor _executor;
 
   static Future<DriftLocalDatabase> open() async {
-    final directory = await getApplicationDocumentsDirectory();
-    final file = File(p.join(directory.path, 'baytna.sqlite'));
-    final database = DriftLocalDatabase._(NativeDatabase(file, logStatements: false));
-    await database._migrate();
-    return database;
+    DriftLocalDatabase? database;
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File(p.join(directory.path, 'baytna.sqlite'));
+      database = DriftLocalDatabase._(NativeDatabase.createInBackground(file, logStatements: false));
+      await database._migrate();
+      return database;
+    } catch (error) {
+      // A first install can have a temporarily unavailable path provider or a
+      // database left behind by an interrupted preview build. Keep the app
+      // usable while the user is offline instead of failing before Flutter's
+      // first frame. The normal file-backed database is still preferred and
+      // used automatically on the next successful launch.
+      debugPrint('File-backed database unavailable, using memory database: $error');
+      try {
+        await database?.close();
+      } catch (_) {
+        // The failed executor may already be closed.
+      }
+      final memoryDatabase = DriftLocalDatabase._(NativeDatabase.memory(logStatements: false));
+      await memoryDatabase._migrate();
+      return memoryDatabase;
+    }
   }
 
   Future<List<Map<String, Object?>>> select(String sql, [List<Object?> args = const []]) => _executor.runSelect(sql, args);
