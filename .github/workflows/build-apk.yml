@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          flutter analyze --format machine > "$RUNNER_TEMP/flutter-analyze.txt" 2>&1
+          dart analyze --format machine . > "$RUNNER_TEMP/flutter-analyze.txt" 2>&1
           status=$?
           cat "$RUNNER_TEMP/flutter-analyze.txt"
           while IFS= read -r line; do
