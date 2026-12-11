@@ -31,7 +31,7 @@ class AuthRepository {
   User? get currentUser => supabase?.client.auth.currentUser;
   Session? get currentSession => supabase?.client.auth.currentSession;
 
-  Stream<AuthState> get authChanges => supabase?.client.auth.onAuthState ?? const Stream<AuthState>.empty();
+  Stream<AuthState> get authChanges => supabase?.client.auth.onAuthStateChange ?? const Stream<AuthState>.empty();
 
   Future<AuthResponse?> signIn(String email, String password) async {
     final client = supabase?.client;

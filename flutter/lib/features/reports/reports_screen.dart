@@ -69,7 +69,7 @@ class _ReportData {
   final List<LedgerEntry> entries;
   final List<Category> categories;
   final List<Budget> budgets;
-  String? categoryName(String id) => categories.where((item) => item.id == id).firstOrNull?.nameAr;
+  String? categoryName(String? id) => categories.where((item) => item.id == id).firstOrNull?.nameAr;
 }
 
 class _Metric extends StatelessWidget {

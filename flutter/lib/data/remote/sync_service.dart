@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/models/models.dart';
@@ -125,7 +125,7 @@ class SyncService {
     final retryable = postgrest == null ||
         postgrest.code == '08006' ||
         postgrest.code == 'PGRST301' ||
-        (postgrest.status ?? 0) >= 500;
+        postgrest.code.startsWith('5');
     final needsReview = !retryable || attempts >= 4;
     final delaySeconds = attempts >= 6 ? 300 : 1 << attempts;
     final message = postgrest?.message ?? '$error';
@@ -150,11 +150,13 @@ class SyncService {
         await _insertIdempotent(client, item.table, item.entityId, payload);
         break;
       case 'profiles':
-        final id = payload.remove('id');
+        final id = payload.remove('id') as String?;
+        if (id == null) throw const FormatException('missing profile id');
         await client.from('profiles').update(payload).eq('id', id);
         break;
       case 'notifications':
-        final id = payload.remove('id');
+        final id = payload.remove('id') as String?;
+        if (id == null) throw const FormatException('missing notification id');
         await client.from('notifications').update(payload).eq('id', id);
         break;
       case 'push_subscriptions':
@@ -182,7 +184,7 @@ class SyncService {
   }
 
   Future<void> _syncVersioned(SupabaseClient client, LocalOutbox item, JsonMap payload, List<String> allowed) async {
-    final id = payload['id'];
+    final id = payload['id'] as String?;
     if (id == null) throw const FormatException('missing versioned row id');
     final current = await client.from(item.table).select('id,version').eq('id', id).maybeSingle();
     final remoteVersion = current?['version'];
