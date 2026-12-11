@@ -53,15 +53,3 @@ jobs:
           path: artifacts/Baytna.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish APK release asset
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="apk-${GITHUB_SHA::7}"
-          gh release create "$tag" artifacts/Baytna.apk \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "بيتنا APK ${GITHUB_SHA::7}" \
-            --notes "APK built and verified by GitHub Actions from commit ${GITHUB_SHA}."

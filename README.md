@@ -91,7 +91,7 @@ Build command: `npm run build`، وOutput directory: `dist`.
 
 يوجد workflow مستقل في `.github/workflows/build-apk.yml` يبني نسخة Android قابلة للتثبيت من نفس `dist`، ويعمل تلقائيًا عند push أو Pull Request إلى `main`، أو يدويًا من تبويب **Actions** عبر `workflow_dispatch`. الغلاف الأصلي الخفيف موجود في `android/`، وخطوات البناء القابلة لإعادة التشغيل في `scripts/build-apk.sh`.
 
-بعد نجاح التشغيل، نزّل الملف من **Artifacts** باسم `Baytna-apk-<commit-sha>`. وعند تشغيل workflow يدويًا يتم أيضًا نشره كملف مرفق في GitHub Release باسم `apk-<short-sha>`، وهو رابط تنزيل ثابت لا يعتمد على صفحة الـActions. ويمكن تشغيله يدويًا من جهاز فيه GitHub CLI:
+بعد نجاح التشغيل، نزّل الملف من **Artifacts** باسم `Baytna-apk-<commit-sha>`. ويمكن تشغيله يدويًا من جهاز فيه GitHub CLI:
 
 ```bash
 gh workflow run build-apk.yml --ref arena/6145ced4-beity
