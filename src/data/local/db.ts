@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
-import type { BillInstance, BillTemplate, Budget, Category, Comment, Goal, Household, LedgerEntry, Membership, MetaRecord, Notification, OutboxItem, Profile } from '../../types'
+import type { AttachmentRecord, BillInstance, BillTemplate, Budget, Category, Comment, Goal, Household, LedgerEntry, Membership, MetaRecord, Notification, OutboxItem, Profile } from '../../types'
 import { newId } from '../../core/ids'
+import { validateLedgerEntry } from '../../core/ledger'
 import { monthKey, nowISO } from '../../core/time'
 
 export class BaytnaDB extends Dexie {
@@ -15,6 +16,7 @@ export class BaytnaDB extends Dexie {
   goals!: Table<Goal, string>
   notifications!: Table<Notification, string>
   comments!: Table<Comment, string>
+  attachments!: Table<AttachmentRecord, string>
   outbox!: Table<OutboxItem, string>
   meta!: Table<MetaRecord, string>
 
@@ -32,6 +34,23 @@ export class BaytnaDB extends Dexie {
       goals: 'id, household_id, archived, version',
       notifications: 'id, household_id, recipient_id, created_at, read_at',
       comments: 'id, entry_id, household_id, created_at_device',
+      attachments: 'id, entry_id, household_id, created_at, sync_state',
+      outbox: 'id, table, status, created_at, next_attempt_at',
+      meta: 'key'
+    })
+    this.version(2).stores({
+      profiles: 'id, display_name',
+      households: 'id, status',
+      memberships: 'id, user_id, household_id, [household_id+color_slot]',
+      categories: 'id, household_id, key, kind, sort_order',
+      ledger: 'id, household_id, occurred_at, server_received_at, type, author_id, category_id, bill_instance_id, sync_state',
+      billTemplates: 'id, household_id, active, start_period',
+      bills: 'id, template_id, household_id, period, due_date, status',
+      budgets: 'id, household_id, category_id, version',
+      goals: 'id, household_id, archived, version',
+      notifications: 'id, household_id, recipient_id, created_at, read_at',
+      comments: 'id, entry_id, household_id, created_at_device',
+      attachments: 'id, entry_id, household_id, created_at, sync_state',
       outbox: 'id, table, status, created_at, next_attempt_at',
       meta: 'key'
     })
@@ -62,7 +81,14 @@ export const categorySeed: Category[] = [
 
 export const categoryByKey = (key: string) => categorySeed.find((category) => category.key === key)!
 
-export async function bootstrapLocalData(): Promise<void> {
+export async function bootstrapLocalData(options: { demo?: boolean } = {}): Promise<void> {
+  const demo = options.demo ?? true
+  if (!demo) {
+    // Production starts empty and is filled from the saved Supabase session + sync.
+    // Global categories are still available offline before the first pull.
+    if ((await db.categories.count()) === 0) await db.categories.bulkPut(categorySeed)
+    return
+  }
   const seeded = await db.meta.get('demo-seeded')
   if (seeded) return
   const now = nowISO()
@@ -115,52 +141,129 @@ export async function bootstrapLocalData(): Promise<void> {
   })
 }
 
+const DEMO_USER_ID = '22222222-2222-7222-8222-222222222222'
+const DEMO_HOUSEHOLD_ID = '11111111-1111-7111-8111-111111111111'
+
 export async function currentUserId(): Promise<string> {
-  return String((await db.meta.get('current-user-id'))?.value ?? '22222222-2222-7222-8222-222222222222')
+  return String((await db.meta.get('current-user-id'))?.value ?? DEMO_USER_ID)
 }
 
 export async function currentHouseholdId(): Promise<string> {
-  return String((await db.meta.get('current-household-id'))?.value ?? '11111111-1111-7111-8111-111111111111')
+  const value = await db.meta.get('current-household-id')
+  const seeded = await db.meta.get('demo-seeded')
+  return String(value?.value ?? (seeded ? DEMO_HOUSEHOLD_ID : ''))
+}
+
+export async function setCurrentContext(userId: string, householdId?: string | null): Promise<void> {
+  await db.transaction('rw', db.meta, async () => {
+    await db.meta.put({ key: 'current-user-id', value: userId })
+    if (householdId) await db.meta.put({ key: 'current-household-id', value: householdId })
+    else await db.meta.delete('current-household-id')
+  })
+}
+
+export async function getMeta<T>(key: string, fallback?: T): Promise<T | undefined> {
+  const value = (await db.meta.get(key))?.value
+  return (value === undefined ? fallback : value) as T | undefined
 }
 
 export async function enqueue(item: Omit<OutboxItem, 'id' | 'created_at' | 'attempts' | 'status'>): Promise<OutboxItem> {
-  const outbox: OutboxItem = { ...item, id: newId(), created_at: nowISO(), attempts: 0, status: 'pending' }
+  const now = nowISO()
+  if (item.dedupe_key) {
+    const existing = await db.outbox.filter((queued) => queued.dedupe_key === item.dedupe_key && queued.status === 'pending').first()
+    if (existing) {
+      const updated: OutboxItem = { ...existing, ...item, created_at: now, attempts: 0, status: 'pending', next_attempt_at: null, error: null }
+      await db.outbox.put(updated)
+      return updated
+    }
+  }
+  const outbox: OutboxItem = { ...item, id: newId(), created_at: now, attempts: 0, status: 'pending', next_attempt_at: null }
   await db.outbox.put(outbox)
   return outbox
 }
 
 export async function saveEntryLocally(entry: LedgerEntry, outbox = true): Promise<void> {
+  if (!validateLedgerEntry(entry)) throw new Error('بيانات العملية مش مكتملة')
+  const local = { ...entry, sync_state: entry.sync_state ?? 'pending' as const }
   await db.transaction('rw', [db.ledger, db.outbox], async () => {
-    await db.ledger.put({ ...entry, sync_state: entry.sync_state ?? 'pending' })
-    if (outbox) await enqueue({ table: 'ledger_entries', operation: 'upsert', payload: entry })
+    await db.ledger.put(local)
+    if (outbox) await enqueue({ table: 'ledger_entries', operation: 'insert', payload: local, dedupe_key: `ledger:${entry.id}` })
   })
 }
 
 export async function saveEntriesLocally(entries: LedgerEntry[]): Promise<void> {
+  if (entries.some((entry) => !validateLedgerEntry(entry))) throw new Error('فيه عملية بياناتها مش سليمة')
   await db.transaction('rw', [db.ledger, db.outbox], async () => {
-    await db.ledger.bulkPut(entries)
-    for (const entry of entries) await enqueue({ table: 'ledger_entries', operation: 'upsert', payload: entry })
+    await db.ledger.bulkPut(entries.map((entry) => ({ ...entry, sync_state: entry.sync_state ?? 'pending' as const })))
+    for (const entry of entries) await enqueue({ table: 'ledger_entries', operation: 'insert', payload: entry, dedupe_key: `ledger:${entry.id}` })
   })
 }
 
 export async function createReversalAndReplacement(original: LedgerEntry, replacement: LedgerEntry): Promise<void> {
+  const now = nowISO()
   const reversal: LedgerEntry = {
     ...original,
     id: newId(),
     type: 'reversal',
     amount_minor: original.amount_minor,
-    occurred_at: nowISO(),
-    created_at_device: nowISO(),
+    occurred_at: now,
+    created_at_device: now,
+    server_received_at: null,
     reverses_entry_id: original.id,
+    bill_instance_id: original.bill_instance_id ?? null,
     note: 'عكس العملية قبل تعديلها',
     sync_state: 'pending'
   }
-  await db.transaction('rw', [db.ledger, db.outbox], async () => {
-    await db.ledger.bulkPut([reversal, { ...replacement, sync_state: 'pending' }])
-    await enqueue({ table: 'ledger_entries', operation: 'upsert', payload: reversal })
-    await enqueue({ table: 'ledger_entries', operation: 'upsert', payload: replacement })
+  await saveEntriesLocally([reversal, { ...replacement, sync_state: 'pending' }])
+}
+
+export async function reverseEntryLocally(original: LedgerEntry): Promise<LedgerEntry> {
+  const now = nowISO()
+  const reversal: LedgerEntry = {
+    ...original,
+    id: newId(),
+    type: 'reversal',
+    occurred_at: now,
+    created_at_device: now,
+    server_received_at: null,
+    reverses_entry_id: original.id,
+    note: 'عكس العملية',
+    sync_state: 'pending'
+  }
+  await saveEntryLocally(reversal)
+  return reversal
+}
+
+export async function saveCommentLocally(comment: Comment): Promise<void> {
+  await db.transaction('rw', [db.comments, db.outbox], async () => {
+    await db.comments.put(comment)
+    await enqueue({ table: 'entry_comments', operation: 'insert', payload: comment, dedupe_key: `comment:${comment.id}` })
   })
 }
 
-export async function markOutboxSent(id: string): Promise<void> { await db.outbox.update(id, { status: 'sent' }) }
-export async function pendingOutbox(): Promise<OutboxItem[]> { return db.outbox.where('status').equals('pending').sortBy('created_at') }
+export async function saveAttachmentLocally(attachment: AttachmentRecord): Promise<void> {
+  await db.transaction('rw', [db.attachments, db.outbox], async () => {
+    await db.attachments.put(attachment)
+    await enqueue({ table: 'attachments', operation: 'insert', payload: { ...attachment, blob: undefined }, dedupe_key: `attachment:${attachment.id}` })
+  })
+}
+
+export async function saveEntryWithAttachmentLocally(entry: LedgerEntry, attachment?: AttachmentRecord): Promise<void> {
+  if (!validateLedgerEntry(entry)) throw new Error('بيانات العملية مش مكتملة')
+  const local = { ...entry, sync_state: entry.sync_state ?? 'pending' as const }
+  await db.transaction('rw', [db.ledger, db.attachments, db.outbox], async () => {
+    await db.ledger.put(local)
+    if (attachment) {
+      if (attachment.entry_id !== entry.id || attachment.household_id !== entry.household_id) throw new Error('الإيصال مش مربوط بالعملية')
+      await db.attachments.put(attachment)
+      await enqueue({ table: 'attachments', operation: 'insert', payload: { ...attachment, blob: undefined }, dedupe_key: `attachment:${attachment.id}` })
+    }
+    await enqueue({ table: 'ledger_entries', operation: 'insert', payload: local, dedupe_key: `ledger:${entry.id}` })
+  })
+}
+
+export async function markOutboxSent(id: string): Promise<void> { await db.outbox.update(id, { status: 'sent', error: null, next_attempt_at: null }) }
+export async function pendingOutbox(now = Date.now()): Promise<OutboxItem[]> {
+  const items = await db.outbox.where('status').equals('pending').sortBy('created_at')
+  return items.filter((item) => !item.next_attempt_at || new Date(item.next_attempt_at).getTime() <= now)
+}

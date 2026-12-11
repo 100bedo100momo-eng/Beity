@@ -32,5 +32,8 @@ self.addEventListener('notificationclick', (event) => {
 
 self.addEventListener('sync', (event) => {
   const syncEvent = event as Event & { tag?: string; waitUntil: (promise: Promise<unknown>) => void }
-  if (syncEvent.tag === 'baytna-outbox') syncEvent.waitUntil(Promise.resolve())
+  if (syncEvent.tag !== 'baytna-outbox') return
+  syncEvent.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+    clients.forEach((client) => client.postMessage({ type: 'baytna-sync' }))
+  }))
 })

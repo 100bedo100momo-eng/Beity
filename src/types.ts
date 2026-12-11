@@ -55,6 +55,7 @@ export interface LedgerEntry {
   household_id: string
   author_id: string
   type: EntryType
+  /** Integer piastres. A value such as 1250 means 12.50 EGP. */
   amount_minor: number
   category_id?: string | null
   note?: string | null
@@ -74,6 +75,17 @@ export interface LedgerEntry {
   splits?: Array<{ category_id: string; amount_minor: number }> | null
   attachment_path?: string | null
   sync_state?: 'pending' | 'sent' | 'needs_review'
+}
+
+export interface AttachmentRecord {
+  id: string
+  household_id: string
+  entry_id: string
+  mime_type: string
+  blob: Blob
+  created_at: string
+  sync_state: 'pending' | 'sent' | 'needs_review'
+  remote_path?: string | null
 }
 
 export interface BillTemplate {
@@ -157,7 +169,7 @@ export interface Comment {
 
 export interface OutboxItem {
   id: string
-  table: 'ledger_entries' | 'entry_comments' | 'bill_templates' | 'bill_instances' | 'budgets' | 'goals' | 'push_subscriptions'
+  table: 'ledger_entries' | 'entry_comments' | 'bill_templates' | 'bill_instances' | 'budgets' | 'goals' | 'push_subscriptions' | 'profiles' | 'attachments' | 'notifications'
   operation: 'insert' | 'upsert' | 'update'
   payload: unknown
   created_at: string
@@ -165,6 +177,9 @@ export interface OutboxItem {
   next_attempt_at?: string | null
   status: 'pending' | 'sent' | 'needs_review'
   error?: string | null
+  /** Version observed when an editable row was last read. */
+  base_version?: number | null
+  dedupe_key?: string | null
 }
 
 export interface MetaRecord {
@@ -202,5 +217,3 @@ export interface ReportSummary {
 }
 
 export const HOUSEHOLD_ID = '11111111-1111-7111-8111-111111111111'
-export const AHMED_ID = '22222222-2222-7222-8222-222222222222'
-export const RANA_ID = '33333333-3333-7333-8333-333333333333'
