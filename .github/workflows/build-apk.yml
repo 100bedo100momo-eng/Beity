@@ -75,7 +75,7 @@ jobs:
           cat "$RUNNER_TEMP/flutter-build.txt"
           while IFS= read -r line; do
             case "$line" in
-              *"FAILURE"*|*"What went wrong"*|*"Exception"*|*"Error"*|*"error"*|*"failed"*|*"Could not"*|*"Caused by"*) echo "::error title=flutter build::$line" ;;
+              *"FAILURE"*|*"What went wrong"*|*"Exception"*|*"Error"*|*"error"*|*"failed"*|*"Could not"*|*"Caused by"*|*"requires"*|*"requires"*|*"compileSdk"*|*"minCompileSdk"*|*"AAR"*|*"metadata"*|*"dependency"*|*"found"*|*"compatible"*) echo "::error title=flutter build::$line" ;;
             esac
           done < "$RUNNER_TEMP/flutter-build.txt"
           exit "$status"
