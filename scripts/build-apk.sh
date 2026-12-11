@@ -79,7 +79,9 @@ javac -source 8 -target 8 -encoding UTF-8 \
 printf 'Packaging web assets and signing APK...\n'
 cp "$BUILD_DIR/resources.apk" "$BUILD_DIR/app-unsigned.apk"
 (cd "$BUILD_DIR/dex" && zip -q -u "$BUILD_DIR/app-unsigned.apk" classes.dex)
-(cd "$BUILD_DIR/assets" && zip -q -r -u "$BUILD_DIR/app-unsigned.apk" .)
+# Android WebView resolves file:///android_asset/index.html, so preserve the
+# required top-level `assets/` ZIP namespace instead of flattening the web bundle.
+(cd "$BUILD_DIR" && zip -q -r -u "$BUILD_DIR/app-unsigned.apk" assets)
 
 KEYSTORE="$BUILD_DIR/debug.keystore"
 keytool -genkeypair -v \

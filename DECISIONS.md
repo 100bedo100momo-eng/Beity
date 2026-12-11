@@ -16,3 +16,4 @@
 - حوّلت نسخة الويب الحالية إلى APK مستقل عبر غلاف Android WebView خفيف (بدون Gradle أو Capacitor) لأن بيئة البناء لا تحتوي Android SDK؛ أبقيت كل كود التطبيق والبيانات داخل PWA نفسها، وأضفت صلاحية INTERNET للاتصال الاختياري بـSupabase.
 - بنيت نسخة APK بقاعدة مسارات نسبية `./` حتى تعمل ملفات Vite من `file:///android_asset/index.html`، ووقّعتها بمفتاح Android debug للتثبيت المحلي؛ هذا APK توزيعي للتجربة وليس إصدار متجر موقّعًا بمفتاح إنتاج.
 - أضفت GitHub Actions workflow يعيد بناء الـAPK على runner لينكس باستخدام Android SDK المثبت عليه، ويرفعه كـArtifact لمدة 30 يومًا؛ بذلك يصبح بناء GitHub مستقلًا عن أدوات Android الموجودة على جهاز المطور.
+- ثبّتُّ حزمة ملفات الويب داخل مسار ZIP الأعلى `assets/` بدل تسطيحها، حتى يجد WebView الصفحة المطلوبة فعليًا من `file:///android_asset/index.html`.
