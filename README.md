@@ -88,17 +88,19 @@ vercel --prod
 
 Build command: `npm run build`، وOutput directory: `dist`.
 
-### GitHub Actions — بناء APK
+### GitHub Actions — بناء APK Flutter أصلي
 
-يوجد workflow مستقل في `.github/workflows/build-apk.yml` يبني نسخة Android قابلة للتثبيت من نفس `dist`، ويعمل تلقائيًا عند push أو Pull Request إلى `main`، أو يدويًا من تبويب **Actions** عبر `workflow_dispatch`. الغلاف الأصلي الخفيف موجود في `android/`، وخطوات البناء القابلة لإعادة التشغيل في `scripts/build-apk.sh`.
+يوجد workflow مستقل في `.github/workflows/build-apk.yml` يبني التطبيق الأصلي الموجود في `flutter/`، وليس WebView. ينفذ `flutter pub get` و`flutter analyze` والاختبارات ثم `flutter build apk --release`، ويعمل عند push أو Pull Request إلى `main`، أو يدويًا عبر `workflow_dispatch`.
 
-بعد نجاح التشغيل، نزّل الملف من **Artifacts** باسم `Baytna-apk-<commit-sha>`. ويمكن تشغيله يدويًا من جهاز فيه GitHub CLI:
+بعد نجاح التشغيل، نزّل الملف من **Artifacts** باسم `Baytna-flutter-apk-<commit-sha>`. ويمكن تشغيله يدويًا من جهاز فيه GitHub CLI:
 
 ```bash
 gh workflow run build-apk.yml --ref arena/6145ced4-beity
 ```
 
-الـAPK موقّع بمفتاح Debug للتثبيت والتجربة، وليس مفتاح Release خاصًا بمتجر التطبيقات. لا يوجد GitHub Release لهذا المشروع؛ مصدر التنزيل الموثق هو Artifact workflow، و`build-apk.sh` يفشل إذا غاب `assets/index.html` من ZIP.
+القيم الاختيارية `SUPABASE_URL` و`SUPABASE_ANON_KEY` تُمرر من GitHub Secrets إلى `--dart-define` ولا تُحفظ في Git. إعداد release signing الحقيقي يتم محليًا عبر `flutter/android/keystore.properties` غير الملتزم؛ الـCI يستخدم debug signing قابلًا للاستبدال إذا لم تُضف أسرار signing.
+
+تعليمات التشغيل والفروقات عن الويب في `flutter/README.md`. الغلاف القديم في `android/` و`scripts/build-apk.sh` محفوظان كمرجع للنسخة الويب السابقة ولا يدخلان في APK Flutter.
 
 ### Netlify أو Cloudflare Pages
 
@@ -129,6 +131,10 @@ src/data/remote                        Supabase اختياري بدون service_
 src/ui/{icons,painters}                 SVGs بخط واحد ورسومات البيت
 src/features                           نقاط التوسع للميزات
 public/                                 manifest وfavicon وأيقونات PWA
+flutter/lib/core                       إعدادات وثيم وSQLite/Drift وRiverpod
+flutter/lib/data                       Supabase repository وSync FIFO وبيانات محلية
+flutter/lib/features                   شاشات Flutter الأصلية وMaterial 3 RTL
+flutter/android                        applicationId وdeep link وrelease signing
 supabase/schema.sql                     المرجع النهائي للـ backend
 supabase/functions/send-push            Edge Function للإشعارات
 ```
