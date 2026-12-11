@@ -15,6 +15,7 @@ fail() {
 command -v java >/dev/null || fail 'java is required'
 command -v javac >/dev/null || fail 'javac is required'
 command -v zip >/dev/null || fail 'zip is required'
+command -v unzip >/dev/null || fail 'unzip is required'
 command -v keytool >/dev/null || fail 'keytool is required'
 
 latest_sdk_dir() {
@@ -105,6 +106,9 @@ keytool -genkeypair -v \
   --out "$OUTPUT" \
   "$BUILD_DIR/app-aligned.apk"
 "$APKSIGNER" verify --verbose "$OUTPUT"
+unzip -Z1 "$OUTPUT" | grep -qx 'assets/index.html' \
+  || fail 'APK is missing assets/index.html; WebView cannot start without it'
+printf 'Verified Android asset entry: assets/index.html\n'
 
 printf '\nAPK ready: %s\n' "$OUTPUT"
 sha256sum "$OUTPUT"
