@@ -60,6 +60,38 @@ jobs:
           if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"; fi
           flutter build apk --release $DEFINES
 
+      - name: Smoke test release APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r flutter/build/app/outputs/flutter-apk/app-release.apk
+            adb shell am force-stop com.baytna.app
+            adb shell monkey -p com.baytna.app 1
+            sleep 10
+            adb shell uiautomator dump /sdcard/baytna-window.xml >/dev/null
+            adb shell cat /sdcard/baytna-window.xml > /tmp/baytna-window.xml
+            cat /tmp/baytna-window.xml
+            if [ -z "$(adb shell pidof com.baytna.app)" ]; then
+              echo "Baytna process is not running after launch"
+              adb logcat -d -v brief | tail -n 250
+              exit 1
+            fi
+            if grep -q 'حصلت مشكلة في تشغيل بيتنا' /tmp/baytna-window.xml; then
+              echo "Baytna displayed the bootstrap error screen"
+              adb logcat -d -v brief | tail -n 250
+              exit 1
+            fi
+            if ! grep -Eq 'بنجهّز بيتنا|بيتنا|الرئيسية|اقتران|تسجيل' /tmp/baytna-window.xml; then
+              echo "Baytna did not expose an expected first screen"
+              adb logcat -d -v brief | tail -n 250
+              exit 1
+            fi
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
