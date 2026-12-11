@@ -13,3 +13,5 @@
 - أضفت صفحات تجريبية ومسارات `/budgets` و`/goals` و`/settle` و`/review` و`/pair` إلى shell حتى لا توجد شاشة انتظار شبكة؛ الكتابات المحلية تظل متاحة في كل المسارات.
 - اختبار Playwright موجود ويغطي فتح الشاشة أوفلاين وسياقين وتحديث localStorage، لكنه يحتاج تنزيل Chromium مرة واحدة عبر `npx playwright install chromium`.
 - استخدمت Web Locks إن توفر، وإلا fallback أحادي داخل التاب، مع BroadcastChannel ومزامنة دورية ونافذة Outbox قابلة لإعادة الإرسال.
+- حوّلت نسخة الويب الحالية إلى APK مستقل عبر غلاف Android WebView خفيف (بدون Gradle أو Capacitor) لأن بيئة البناء لا تحتوي Android SDK؛ أبقيت كل كود التطبيق والبيانات داخل PWA نفسها، وأضفت صلاحية INTERNET للاتصال الاختياري بـSupabase.
+- بنيت نسخة APK بقاعدة مسارات نسبية `./` حتى تعمل ملفات Vite من `file:///android_asset/index.html`، ووقّعتها بمفتاح Android debug للتثبيت المحلي؛ هذا APK توزيعي للتجربة وليس إصدار متجر موقّعًا بمفتاح إنتاج.

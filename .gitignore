@@ -12,3 +12,7 @@ coverage
 *.tsbuildinfo
 *.config.js
 *.config.d.ts
+
+# Release artifacts are delivered outside Git (for example via Dropbox).
+*.apk
+*.idsig
