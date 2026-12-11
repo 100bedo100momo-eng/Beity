@@ -124,7 +124,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
           const SizedBox(height: 14),
           FilledButton.icon(onPressed: _busy ? null : _preview, icon: const Icon(Icons.search_rounded), label: Text(_busy ? 'بنشوف الكود...' : 'شوف البيت')),
         ] else ...[
-          CircleAvatar(radius: 32, backgroundColor: Colors.blueGrey.withOpacity(.14), child: const Icon(Icons.people_alt_rounded, color: Colors.blueGrey, size: 30)),
+          CircleAvatar(radius: 32, backgroundColor: Colors.blueGrey.withValues(alpha: .14), child: const Icon(Icons.people_alt_rounded, color: Colors.blueGrey, size: 30)),
           const SizedBox(height: 12),
           Text(_houseName ?? 'بيتنا', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 5),

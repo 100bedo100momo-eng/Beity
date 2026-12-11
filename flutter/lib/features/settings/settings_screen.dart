@@ -228,7 +228,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               BaytnaCard(
                 padding: EdgeInsets.zero,
                 child: Column(children: [
-                  ListTile(leading: const Icon(Icons.people_alt_outlined), title: const Text('إدارة البيت'), subtitle: const Text('كود الربط وإعادة الربط'), trailing: const Icon(Icons.chevron_left_rounded), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PairingScreen(onDone: widget.onHouseholdChanged)))),
+                  ListTile(leading: const Icon(Icons.people_alt_outlined), title: const Text('إدارة البيت'), subtitle: const Text('كود الربط وإعادة الربط'), trailing: const Icon(Icons.chevron_left_rounded), onTap: () => Navigator.push<void>(context, MaterialPageRoute<void>(builder: (_) => PairingScreen(onDone: widget.onHouseholdChanged)))),
                   ListTile(leading: const Icon(Icons.warning_amber_rounded), title: const Text('عمليات محتاجة مراجعة'), subtitle: const Text('تعارضات وإعادات المحاولة'), trailing: const Icon(Icons.chevron_left_rounded), onTap: _review),
                 ]),
               ),

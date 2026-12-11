@@ -39,7 +39,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
   }
 
   Future<void> _add(String type) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => AddEntryScreen(initialType: type)));
+    await Navigator.push(context, MaterialPageRoute<bool>(builder: (_) => AddEntryScreen(initialType: type)));
     if (mounted) await _refresh();
   }
 

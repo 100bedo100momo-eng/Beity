@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_colors.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
-import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
 import '../../widgets/baytna_widgets.dart';
 import '../transactions/add_entry_screen.dart';
@@ -55,7 +54,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _add(String type) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddEntryScreen(initialType: type)));
+    await Navigator.of(context).push(MaterialPageRoute<bool>(builder: (_) => AddEntryScreen(initialType: type)));
     if (mounted) await _refresh();
   }
 
@@ -161,7 +160,7 @@ class _QuickAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: color.withOpacity(.1), borderRadius: BorderRadius.circular(18)), child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(hint, style: const TextStyle(color: AppColors.muted, fontSize: 10))])), Icon(icon, color: color, size: 27)])));
+  Widget build(BuildContext context) => InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: color.withValues(alpha: .1), borderRadius: BorderRadius.circular(18)), child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(hint, style: const TextStyle(color: AppColors.muted, fontSize: 10))])), Icon(icon, color: color, size: 27)])));
 }
 
 class _SummaryRow extends StatelessWidget {

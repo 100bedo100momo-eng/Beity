@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/app_colors.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
-import '../../core/utils/money.dart';
 import '../../core/utils/time.dart';
 import '../../widgets/baytna_widgets.dart';
 

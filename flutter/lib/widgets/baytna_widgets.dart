@@ -50,7 +50,7 @@ class SyncPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-          decoration: BoxDecoration(color: color.withOpacity(.12), borderRadius: BorderRadius.circular(30)),
+          decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.sync_rounded, size: 14, color: color), const SizedBox(width: 5), Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600))]),
         ),
       );
@@ -80,7 +80,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 45, color: AppColors.primary.withOpacity(.55)), const SizedBox(height: 12), Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 6), Text(message, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, height: 1.7)), if (action != null) ...[const SizedBox(height: 18), action!]],
+          child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 45, color: AppColors.primary.withValues(alpha: .55)), const SizedBox(height: 12), Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)), const SizedBox(height: 6), Text(message, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, height: 1.7)), if (action != null) ...[const SizedBox(height: 18), action!]],
           ),
         ),
       );
@@ -100,7 +100,7 @@ class EntryTile extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-      leading: CircleAvatar(backgroundColor: color.withOpacity(.12), foregroundColor: color, child: Icon(deposit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded, size: 19)),
+      leading: CircleAvatar(backgroundColor: color.withValues(alpha: .12), foregroundColor: color, child: Icon(deposit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded, size: 19)),
       title: Text(entry.note?.isNotEmpty == true ? entry.note! : (categoryName ?? (deposit ? 'دخل' : 'مصروف')), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(categoryName ?? _date(entry.occurredAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
       trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [AmountText(deposit ? entry.amountMinor : -entry.amountMinor, currency: false, arabicDigits: arabicDigits, style: TextStyle(fontWeight: FontWeight.w800, color: color)), Text(entry.syncState == 'sent' ? 'متزامن' : entry.syncState == 'needs_review' ? 'محتاج مراجعة' : 'مستني النت', style: const TextStyle(fontSize: 9, color: AppColors.muted))]),
@@ -122,7 +122,7 @@ class BillTile extends StatelessWidget {
     return BaytnaCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(children: [
-        CircleAvatar(backgroundColor: (paid ? AppColors.olive : AppColors.honey).withOpacity(.15), foregroundColor: paid ? AppColors.olive : AppColors.honey, child: Icon(paid ? Icons.check_rounded : Icons.receipt_long_rounded, size: 20)),
+        CircleAvatar(backgroundColor: (paid ? AppColors.olive : AppColors.honey).withValues(alpha: .15), foregroundColor: paid ? AppColors.olive : AppColors.honey, child: Icon(paid ? Icons.check_rounded : Icons.receipt_long_rounded, size: 20)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(template.name, style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text('استحقاق ${bill.dueDate}', style: const TextStyle(color: AppColors.muted, fontSize: 11))])),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [if (template.estimatedAmountMinor != null) AmountText(template.estimatedAmountMinor!, currency: false, style: const TextStyle(fontWeight: FontWeight.w800)), if (!paid) ...[const SizedBox(height: 5), OutlinedButton(onPressed: onPay, style: OutlinedButton.styleFrom(minimumSize: Size.zero, padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5)), child: const Text('دفع', style: TextStyle(fontSize: 11)))] else const Text('مدفوعة', style: TextStyle(color: AppColors.olive, fontSize: 11))]),

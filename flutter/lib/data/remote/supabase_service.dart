@@ -15,7 +15,7 @@ class SupabaseService {
     if (!AppConfig.isSupabaseConfigured) return null;
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
-      anonKey: AppConfig.supabaseAnonKey,
+      publishableKey: AppConfig.supabaseAnonKey,
       authOptions: const FlutterAuthClientOptions(authFlowType: AuthFlowType.pkce),
     );
     _instance = SupabaseService._(Supabase.instance.client);

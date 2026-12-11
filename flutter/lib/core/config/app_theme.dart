@@ -42,8 +42,8 @@ ThemeData buildBaytnaTheme({bool dark = false}) {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: dark ? const Color(0xFF211B16) : AppColors.surface,
-      indicatorColor: AppColors.primary.withOpacity(.14),
-      labelTextStyle: MaterialStateProperty.all(const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
+      indicatorColor: AppColors.primary.withValues(alpha: .14),
+      labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
     ),
   );
 }
