@@ -122,10 +122,12 @@ class SyncService {
   Future<void> _recordFailure(LocalOutbox item, Object error) async {
     final attempts = item.attempts + 1;
     final postgrest = error is PostgrestException ? error : null;
-    final retryable = postgrest == null ||
+    final retryable = error is! FormatException && error is! StateError &&
+        (postgrest == null ||
         postgrest.code == '08006' ||
         postgrest.code == 'PGRST301' ||
-        (postgrest.code ?? '').startsWith('5');
+        (postgrest.code ?? '').startsWith('5'));
+
     final needsReview = !retryable || attempts >= 4;
     final delaySeconds = attempts >= 6 ? 300 : 1 << attempts;
     final message = postgrest?.message ?? '$error';

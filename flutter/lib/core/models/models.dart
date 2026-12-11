@@ -306,7 +306,7 @@ class LedgerEntry {
         'occurred_at': occurredAt,
         'created_at_device': createdAtDevice,
         'tz_offset_minutes': tzOffsetMinutes,
-        'server_received_at': serverReceivedAt,
+        if (serverReceivedAt != null) 'server_received_at': serverReceivedAt,
         'clock_skew_flag': clockSkewFlag,
         'duplicate_flag': duplicateFlag,
         'reverses_entry_id': reversesEntryId,
@@ -623,6 +623,6 @@ class CommentItem {
         'author_id': authorId,
         'body': body,
         'created_at_device': createdAtDevice,
-        'server_received_at': serverReceivedAt,
+        if (serverReceivedAt != null) 'server_received_at': serverReceivedAt,
       };
 }
