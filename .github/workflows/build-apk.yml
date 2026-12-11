@@ -44,10 +44,7 @@ jobs:
           status=$?
           cat "$RUNNER_TEMP/flutter-analyze.txt"
           while IFS= read -r line; do
-            case "$line" in
-              *"|ERROR|"*|*": error: "*|*": error"*) echo "::error title=flutter analyze::$line" ;;
-              *"|WARNING|"*|*": warning: "*|*": warning"*) echo "::warning title=flutter analyze::$line" ;;
-            esac
+            if [ -n "$line" ]; then echo "::error title=flutter analyze::$line"; fi
           done < "$RUNNER_TEMP/flutter-analyze.txt"
           exit "$status"
 
