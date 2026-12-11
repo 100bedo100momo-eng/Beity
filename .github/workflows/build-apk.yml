@@ -61,7 +61,14 @@ jobs:
           DEFINES=""
           if [ -n "$SUPABASE_URL" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"; fi
           if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"; fi
-          flutter build apk --release $DEFINES
+          set +e
+          flutter build apk --release $DEFINES > "$RUNNER_TEMP/flutter-build.txt" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/flutter-build.txt"
+          while IFS= read -r line; do
+            if [ -n "$line" ]; then echo "::error title=flutter build::$line"; fi
+          done < "$RUNNER_TEMP/flutter-build.txt"
+          exit "$status"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
