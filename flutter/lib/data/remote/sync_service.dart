@@ -52,7 +52,6 @@ class SyncService {
     });
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(syncNow()));
     _subscribeRealtime();
-    unawaited(syncNow());
   }
 
   void dispose() {
