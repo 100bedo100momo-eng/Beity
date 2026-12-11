@@ -71,26 +71,38 @@ jobs:
           emulator-boot-timeout: 300
           disable-animations: true
           script: |
-            adb install -r flutter/build/app/outputs/flutter-apk/app-release.apk
+            diagnose() {
+              message="$1"
+              log=$(adb logcat -d -v brief | tail -n 100 | tr '\n' ' ' | tr '\r' ' ' | sed 's/%/%25/g' | cut -c1-6000)
+              echo "::error file=.github/workflows/build-apk.yml,line=1,title=$message::$log"
+            }
+            adb logcat -c
+            if ! adb install -r flutter/build/app/outputs/flutter-apk/app-release.apk; then
+              diagnose "APK installation failed"
+              exit 1
+            fi
             adb shell am force-stop com.baytna.app
-            adb shell monkey -p com.baytna.app 1
+            if ! adb shell monkey -p com.baytna.app 1; then
+              diagnose "APK launch command failed"
+              exit 1
+            fi
             sleep 10
-            adb shell uiautomator dump /sdcard/baytna-window.xml >/dev/null
-            adb shell cat /sdcard/baytna-window.xml > /tmp/baytna-window.xml
+            adb shell uiautomator dump /sdcard/baytna-window.xml >/dev/null || true
+            adb shell cat /sdcard/baytna-window.xml > /tmp/baytna-window.xml || true
             cat /tmp/baytna-window.xml
             if [ -z "$(adb shell pidof com.baytna.app)" ]; then
               echo "Baytna process is not running after launch"
-              adb logcat -d -v brief | tail -n 250
+              diagnose "Baytna process stopped after launch"
               exit 1
             fi
             if grep -q 'حصلت مشكلة في تشغيل بيتنا' /tmp/baytna-window.xml; then
               echo "Baytna displayed the bootstrap error screen"
-              adb logcat -d -v brief | tail -n 250
+              diagnose "Baytna bootstrap failed"
               exit 1
             fi
             if ! grep -Eq 'بنجهّز بيتنا|بيتنا|الرئيسية|اقتران|تسجيل' /tmp/baytna-window.xml; then
               echo "Baytna did not expose an expected first screen"
-              adb logcat -d -v brief | tail -n 250
+              diagnose "Baytna first screen was not recognized"
               exit 1
             fi
 
