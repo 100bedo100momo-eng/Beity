@@ -37,7 +37,19 @@ jobs:
 
       - name: Analyze Dart code
         working-directory: flutter
-        run: flutter analyze
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --format machine > "$RUNNER_TEMP/flutter-analyze.txt" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/flutter-analyze.txt"
+          while IFS= read -r line; do
+            case "$line" in
+              *"|ERROR|"*|*": error: "*|*": error"*) echo "::error title=flutter analyze::$line" ;;
+              *"|WARNING|"*|*": warning: "*|*": warning"*) echo "::warning title=flutter analyze::$line" ;;
+            esac
+          done < "$RUNNER_TEMP/flutter-analyze.txt"
+          exit "$status"
 
       - name: Run Flutter unit tests
         working-directory: flutter
