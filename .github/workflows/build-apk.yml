@@ -59,6 +59,8 @@ jobs:
         run: flutter test
 
       - name: Build release APK
+        id: build_apk
+        continue-on-error: true
         working-directory: flutter
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -72,9 +74,24 @@ jobs:
           status=$?
           cat "$RUNNER_TEMP/flutter-build.txt"
           while IFS= read -r line; do
-            if [ -n "$line" ]; then echo "::error title=flutter build::$line"; fi
+            case "$line" in
+              *"FAILURE"*|*"What went wrong"*|*"Exception"*|*"Error"*|*"error"*|*"failed"*|*"Could not"*|*"Caused by"*) echo "::error title=flutter build::$line" ;;
+            esac
           done < "$RUNNER_TEMP/flutter-build.txt"
           exit "$status"
+
+      - name: Upload Flutter build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Baytna-flutter-build-log-${{ github.sha }}
+          path: ${{ runner.temp }}/flutter-build.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Fail if APK build failed
+        if: steps.build_apk.outcome == 'failure'
+        run: exit 1
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
