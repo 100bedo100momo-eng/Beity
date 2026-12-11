@@ -213,7 +213,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 padding: EdgeInsets.zero,
                 child: Column(children: [
                   ListTile(leading: const Icon(Icons.brightness_6_outlined), title: const Text('المظهر'), subtitle: Text(themeMode == ThemeMode.system ? 'زي النظام' : themeMode == ThemeMode.dark ? 'داكن' : 'فاتح'), trailing: const Icon(Icons.chevron_left_rounded), onTap: () => _chooseTheme(profile)),
-                  ListTile(leading: const Icon(Icons.format_123_rounded), title: const Text('شكل الأرقام'), subtitle: Text(arabicDigits ? '١ ٢ ٣' : '1 2 3'), trailing: Switch(value: arabicDigits, onChanged: (_) => _toggleDigits(profile)), onTap: () => _toggleDigits(profile)),
+                  ListTile(leading: const Icon(Icons.tag_rounded), title: const Text('شكل الأرقام'), subtitle: Text(arabicDigits ? '١ ٢ ٣' : '1 2 3'), trailing: Switch(value: arabicDigits, onChanged: (_) => _toggleDigits(profile)), onTap: () => _toggleDigits(profile)),
                 ]),
               ),
               SectionTitle(title: 'الأمان والإشعارات'),

@@ -84,7 +84,6 @@ class HouseholdGate extends ConsumerStatefulWidget {
 class _HouseholdGateState extends ConsumerState<HouseholdGate> {
   String? _householdId;
   bool _loading = true;
-  String? _error;
 
   @override
   void initState() {
@@ -93,17 +92,14 @@ class _HouseholdGateState extends ConsumerState<HouseholdGate> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _loading = true);
     final sync = ref.read(syncServiceProvider);
     sync.start();
     if (ref.read(supabaseServiceProvider) != null) {
       try {
         await sync.syncNow();
       } catch (error) {
-        _error = '$error';
+        debugPrint('Initial sync failed: $error');
       }
     }
     final local = ref.read(localRepositoryProvider);

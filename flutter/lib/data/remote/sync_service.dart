@@ -111,7 +111,7 @@ class SyncService {
   void _publish(SyncSnapshot next) => snapshot.value = next;
 
   Future<void> _updateServerClock(SupabaseClient client) async {
-    final result = await client.rpc('server_time');
+    final result = await client.rpc<dynamic>('server_time');
     final server = result is DateTime ? result.toUtc() : DateTime.tryParse('$result')?.toUtc();
     if (server == null) return;
     final skew = DateTime.now().toUtc().difference(server).inMinutes;
@@ -125,7 +125,7 @@ class SyncService {
     final retryable = postgrest == null ||
         postgrest.code == '08006' ||
         postgrest.code == 'PGRST301' ||
-        postgrest.code.startsWith('5');
+        (postgrest.code ?? '').startsWith('5');
     final needsReview = !retryable || attempts >= 4;
     final delaySeconds = attempts >= 6 ? 300 : 1 << attempts;
     final message = postgrest?.message ?? '$error';

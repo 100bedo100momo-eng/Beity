@@ -55,7 +55,21 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
             const SizedBox(height: 12),
             SegmentedButton<String>(segments: const [ButtonSegment(value: 'all', label: Text('الكل')), ButtonSegment(value: 'income', label: Text('دخل')), ButtonSegment(value: 'expense', label: Text('مصروف'))], selected: {_filter}, onSelectionChanged: (value) => setState(() => _filter = value.first)),
             const SizedBox(height: 14),
-            if (filtered.isEmpty) const BaytnaCard(child: EmptyState(icon: Icons.receipt_long_outlined, title: 'السجل فاضي', message: 'ابدأ بتسجيل دخل أو مصروف، وهيفضل ظاهر حتى من غير نت.')) else BaytnaCard(child: Column(children: filtered.map((entry) => EntryTile(entry: entry, categoryName: data.categoryName(entry.categoryId), arabicDigits: ref.watch(digitsProvider), onTap: () => _showEntry(entry, data.categoryName(entry.categoryId))).toList()))),
+            if (filtered.isEmpty)
+              const BaytnaCard(child: EmptyState(icon: Icons.receipt_long_outlined, title: 'السجل فاضي', message: 'ابدأ بتسجيل دخل أو مصروف، وهيفضل ظاهر حتى من غير نت.'))
+            else
+              BaytnaCard(
+                child: Column(
+                  children: filtered
+                      .map((entry) => EntryTile(
+                            entry: entry,
+                            categoryName: data.categoryName(entry.categoryId),
+                            arabicDigits: ref.watch(digitsProvider),
+                            onTap: () => _showEntry(entry, data.categoryName(entry.categoryId)),
+                          ))
+                      .toList(),
+                ),
+              ),
           ])), PositionedDirectional(bottom: 18, end: 18, child: FloatingActionButton.extended(onPressed: () => _add('expense'), icon: const Icon(Icons.add_rounded), label: const Text('حركة جديدة')))]);
         },
       );

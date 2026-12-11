@@ -45,7 +45,7 @@ class _BillsScreenState extends ConsumerState<BillsScreen> {
   }
 
   Future<void> _pay(BillInstance bill) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => AddEntryScreen(initialType: 'expense', billInstance: bill)));
+    await Navigator.push<bool>(context, MaterialPageRoute<bool>(builder: (_) => AddEntryScreen(initialType: 'expense', billInstance: bill)));
     if (mounted) await _refresh();
   }
 

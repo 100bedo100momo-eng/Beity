@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/app_config.dart';
-import '../../core/models/models.dart';
 
 enum RemoteActionResult { success, failed }
 
@@ -74,7 +73,7 @@ class HouseholdRemoteRepository {
   Future<JsonRpcResult> _rpc(String function, [Map<String, dynamic> params = const {}]) async {
     final client = supabase?.client;
     if (client == null) return const JsonRpcResult.failure('offline');
-    final result = await client.rpc(function, params: params);
+    final result = await client.rpc<dynamic>(function, params: params);
     return JsonRpcResult.from(result);
   }
 
