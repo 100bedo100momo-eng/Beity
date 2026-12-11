@@ -17,6 +17,7 @@ npm run dev
 ```bash
 npm run typecheck
 npm test
+npm run test:sql
 npm run build
 # بعد تثبيت متصفح Playwright مرة واحدة:
 npx playwright install chromium
@@ -97,7 +98,7 @@ Build command: `npm run build`، وOutput directory: `dist`.
 gh workflow run build-apk.yml --ref arena/6145ced4-beity
 ```
 
-الـAPK موقّع بمفتاح Debug للتثبيت والتجربة، وليس مفتاح Release خاصًا بمتجر التطبيقات.
+الـAPK موقّع بمفتاح Debug للتثبيت والتجربة، وليس مفتاح Release خاصًا بمتجر التطبيقات. لا يوجد GitHub Release لهذا المشروع؛ مصدر التنزيل الموثق هو Artifact workflow، و`build-apk.sh` يفشل إذا غاب `assets/index.html` من ZIP.
 
 ### Netlify أو Cloudflare Pages
 
@@ -109,13 +110,15 @@ gh workflow run build-apk.yml --ref arena/6145ced4-beity
 ## كيف يمنع التطبيق فقد أو تكرار العمليات؟
 
 - كل كتابة تنزل أولًا إلى IndexedDB (`ledger`) ثم إلى `outbox` مرتبة FIFO.
-- `uuidv7` يتولد على الجهاز قبل الإرسال؛ إعادة الإرسال Upsert idempotent.
+- `uuidv7` يتولد على الجهاز قبل الإرسال؛ صفوف الدفتر والتعليقات تستخدم INSERT idempotent، وتعارض نفس UUID يُعتبر نجاحًا بدل UPDATE على دفتر immutable.
 - Web Locks يمنع مزامنتين في نفس الوقت، وBroadcastChannel يخبر التابات الأخرى.
 - المزامنة تتحاول عند الفتح، `online`، `visibilitychange`، كل 30 ثانية، وبعد رسالة Realtime. الشبكة الحقيقية تتأكد عبر `server_time()` في المسار المتصل.
 - الدفتر append-only. التعديل والعكس صفوف جديدة، والرصيد يحسب من `v_active_entries` فقط.
-- فشل الشبكة يعيد المحاولة بـ exponential backoff، و4xx ينتقل إلى `/review` بدل التكرار اللانهائي.
+- فشل الشبكة يعيد المحاولة بـ exponential backoff، وأخطاء الصلاحية/التعارض تنتقل إلى `/review` بدل التكرار اللانهائي.
+- السحب يستخدم نافذة تداخل خمس دقائق ويسجل checksum يوميًا قبل إعلان الحالة متزامنة.
 - الوقت المعروض والتقارير يعتمد على `occurred_at` بتوقيت `Africa/Cairo`، وكل صف يحتفظ بـ `created_at_device` و`tz_offset_minutes` و`server_received_at`.
 - مبلغ أكبر من `large_amount_minor` يطلب تأكيدًا. التقسيم يرفض إذا لم يساوِ المبلغ بالقروش.
+- الإيصال يُضغط WebP محليًا ويُرفع قبل إدخال صف الدفتر، فلا يبقى رابط Object URL مؤقتًا داخل البيانات.
 
 ## بنية مهمة
 
@@ -135,5 +138,5 @@ supabase/functions/send-push            Edge Function للإشعارات
 - الأيقونات والرسومات SVG مرسومة داخل المشروع، والخطوط `Marhey` و`Amiri` و`Alexandria` محلية عبر `@fontsource`؛ لا يوجد Google Fonts CDN.
 - `vite-plugin-pwa` يعمل بوضع `injectManifest` مع `registerType: prompt`. لا يعمل Reload تلقائيًا وسط كتابة؛ يظهر شريط «فيه نسخة أحدث، حدّث بأمان».
 - التصدير CSV جاهز. زر PDF يستخدم Print Preview في المتصفح ليحفظ نسخة مشاركة خفيفة بدون مكتبة ثقيلة أو اتصال.
-- قفل PIN في هذه النسخة قفل واجهة فقط، كما طلب التصميم؛ لا يُستخدم كبديل لتشفير الجهاز أو حماية حساب Supabase.
+- قفل PIN يُخزّن SHA-256 ويقفل الواجهة بعد دقيقة في الخلفية؛ هو قفل واجهة فقط، وليس بديلًا لتشفير الجهاز أو حماية حساب Supabase.
 - لمتصفح iPhone: افتح من Safari ثم مشاركة ثم «إضافة إلى الشاشة الرئيسية»؛ Web Push لا يعمل قبل التثبيت في iOS 16.4+.

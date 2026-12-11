@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import golden from './fixtures/golden.json'
-import { activeEntries, calculateBalance, calculateDues, entriesForMonth, reportMonth, validateSplits } from '../src/core/ledger'
+import { activeEntries, calculateBalance, calculateDues, entriesForMonth, ledgerChecksum, reportMonth, validateLedgerEntry, validateSplits } from '../src/core/ledger'
 import { formatMinor, parseMinor } from '../src/core/money'
 import { cairoMonthRange, daysInMonth, dueDate, isFutureBeyond24Hours, createdAtClockSkew } from '../src/core/time'
 import { deterministicBillId, uuidv7 } from '../src/core/ids'
@@ -27,6 +27,8 @@ describe('فلوس بيتنا بالقروش', () => {
     expect(parseMinor('200.50')).toBe(20050)
     expect(formatMinor(20050)).toBe('200.50')
     expect(formatMinor(-12500, 'arabic', true)).toBe('−١٢٥ جنيه')
+    expect(parseMinor('20.125')).toBe(0)
+    expect(parseMinor('١٢٫٥٠')).toBe(1250)
     expect(validateSplits(10000, [{ category_id: 'a', amount_minor: 2500 }, { category_id: 'b', amount_minor: 7500 }])).toBe(true)
     expect(validateSplits(10000, [{ category_id: 'a', amount_minor: 2500 }, { category_id: 'b', amount_minor: 7000 }])).toBe(false)
   })
@@ -62,6 +64,15 @@ describe('ساعة الموبايل والمعرّفات', () => {
     expect(one < two).toBe(true)
     expect(deterministicBillId('template', '2025-02')).toBe(deterministicBillId('template', '2025-02'))
     expect(deterministicBillId('template', '2025-02')).not.toBe(deterministicBillId('template', '2025-03'))
+  })
+
+  it('rejects malformed ledger rows and produces a stable checksum', () => {
+    expect(validateLedgerEntry(entries[0])).toBe(true)
+    expect(validateLedgerEntry({ ...entries[0], amount_minor: 1.2 })).toBe(false)
+    const checksum = ledgerChecksum([...entries].reverse())
+    expect(checksum.entries).toBe(activeEntries(entries).length)
+    expect(checksum.totalMinor).toBe(activeEntries(entries).reduce((sum, entry) => sum + entry.amount_minor, 0))
+    expect(ledgerChecksum(entries)).toEqual(checksum)
   })
 })
 

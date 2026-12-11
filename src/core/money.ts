@@ -13,10 +13,15 @@ export function parseMinor(value: string | number): number {
   const raw = normalizeDigits(String(value)).trim().replace(/جنيه|ج/g, '').replace(/\s/g, '')
   if (!raw) return 0
   const cleaned = raw.replace(/,/g, '')
+  // Never round or truncate user input: a third decimal is invalid, not a hidden float.
   if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return 0
   const [pounds, piastres = ''] = cleaned.split('.')
-  const minor = Number(`${pounds}${piastres.padEnd(2, '0').slice(0, 2)}`)
-  return Number.isSafeInteger(minor) ? minor : 0
+  const minor = Number(`${pounds}${piastres.padEnd(2, '0')}`)
+  return Number.isSafeInteger(minor) && minor > 0 ? minor : 0
+}
+
+export function isMinor(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
 export function minorToPounds(minor: number): number {

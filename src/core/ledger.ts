@@ -3,9 +3,12 @@ import { cairoDateTime, cairoMonthRange } from './time'
 import { sumMinor } from './money'
 
 export function activeEntries(entries: LedgerEntry[]): LedgerEntry[] {
-  const reversed = new Set(entries.filter((entry) => entry.type === 'reversal' && entry.reverses_entry_id).map((entry) => entry.reverses_entry_id!))
-  return entries
-    .filter((entry) => entry.type !== 'reversal' && !reversed.has(entry.id))
+  // A remote pull can contain the same id more than once while two devices converge.
+  // Collapse ids before calculating anything, and never mutate the Dexie/query result.
+  const unique = [...new Map(entries.map((entry) => [entry.id, entry])).values()]
+  const reversed = new Set(unique.filter((entry) => entry.type === 'reversal' && entry.reverses_entry_id).map((entry) => entry.reverses_entry_id!))
+  return unique
+    .filter((entry) => entry.type !== 'reversal' && !entry.duplicate_flag && !reversed.has(entry.id))
     .sort((a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.id.localeCompare(b.id))
 }
 
@@ -91,4 +94,28 @@ export function entryLabel(entry: LedgerEntry): string {
     deposit: 'إيداع', expense: 'مصروف', settlement: 'تسوية', reversal: 'عكس عملية', goal_deposit: 'تحويل لهدف', goal_withdrawal: 'سحب من هدف'
   }
   return labels[entry.type]
+}
+
+export function validateLedgerEntry(entry: LedgerEntry): boolean {
+  if (!Number.isSafeInteger(entry.amount_minor) || entry.amount_minor <= 0) return false
+  if (!entry.household_id || !entry.author_id || !entry.occurred_at || !entry.created_at_device) return false
+  if (entry.type === 'reversal' && !entry.reverses_entry_id) return false
+  if (entry.type !== 'reversal' && entry.reverses_entry_id) return false
+  if (entry.type === 'settlement' && !entry.settled_user_id) return false
+  if ((entry.type === 'goal_deposit' || entry.type === 'goal_withdrawal') && !entry.goal_id) return false
+  if (entry.splits && !validateSplits(entry.amount_minor, entry.splits)) return false
+  return true
+}
+
+export function ledgerChecksum(entries: LedgerEntry[]): { entries: number; totalMinor: number; idHash: string } {
+  const active = activeEntries(entries)
+  // This is intentionally deterministic and portable; the server uses the same ordered id list
+  // as a lightweight daily divergence signal, not as a security signature.
+  const ids = active.map((entry) => entry.id).sort().join(',')
+  let hash = 2166136261
+  for (let index = 0; index < ids.length; index += 1) {
+    hash ^= ids.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return { entries: active.length, totalMinor: sumMinor(active.map((entry) => entry.amount_minor)), idHash: (hash >>> 0).toString(16).padStart(8, '0') }
 }
