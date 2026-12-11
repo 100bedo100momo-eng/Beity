@@ -87,6 +87,18 @@ vercel --prod
 
 Build command: `npm run build`، وOutput directory: `dist`.
 
+### GitHub Actions — بناء APK
+
+يوجد workflow مستقل في `.github/workflows/build-apk.yml` يبني نسخة Android قابلة للتثبيت من نفس `dist`، ويعمل تلقائيًا عند push أو Pull Request إلى `main`، أو يدويًا من تبويب **Actions** عبر `workflow_dispatch`. الغلاف الأصلي الخفيف موجود في `android/`، وخطوات البناء القابلة لإعادة التشغيل في `scripts/build-apk.sh`.
+
+بعد نجاح التشغيل، نزّل الملف من **Artifacts** باسم `Baytna-apk-<commit-sha>`. ويمكن تشغيله يدويًا من جهاز فيه GitHub CLI:
+
+```bash
+gh workflow run build-apk.yml --ref arena/6145ced4-beity
+```
+
+الـAPK موقّع بمفتاح Debug للتثبيت والتجربة، وليس مفتاح Release خاصًا بمتجر التطبيقات.
+
 ### Netlify أو Cloudflare Pages
 
 - Build command: `npm run build`

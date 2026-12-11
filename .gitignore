@@ -16,3 +16,4 @@ coverage
 # Release artifacts are delivered outside Git (for example via Dropbox).
 *.apk
 *.idsig
+.apk-build/
